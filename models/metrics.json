@@ -1,0 +1,6 @@
+{
+  "cnn": {
+    "path": "/sessions/fervent-cool-lovelace/mnt/outputs/Alzheimer_Detection_Project/models/cnn_model.keras",
+    "accuracy": 1.0
+  }
+}

@@ -1,0 +1,224 @@
+:root {
+  --primary: #4f6df5;
+  --primary-dark: #3651c9;
+  --bg-soft: #f6f8fc;
+  --text-muted: #667085;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-soft);
+  color: #1f2937;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.app-footer {
+  flex-shrink: 0;
+}
+
+.app-navbar {
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+}
+
+.hero-section {
+  background: linear-gradient(180deg, #eef1fd 0%, var(--bg-soft) 100%);
+}
+
+.badge-soft {
+  background-color: rgba(79, 109, 245, 0.12);
+  color: var(--primary-dark);
+  padding: 0.5em 1em;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.hero-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  box-shadow: 0 20px 40px rgba(79, 109, 245, 0.12);
+  text-align: center;
+}
+
+.hero-icon {
+  font-size: 4rem;
+  color: var(--primary);
+  margin-bottom: 1.5rem;
+}
+
+.hero-stats {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-num {
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--primary-dark);
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.feature-card, .info-card, .result-card, .upload-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1.75rem;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+}
+
+.team-card {
+  background: #fff;
+  border-radius: 18px;
+  padding: 2.25rem 1.5rem;
+  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.team-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(17, 24, 39, 0.1);
+}
+
+.team-avatar {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+}
+
+.team-contact-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.25rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.92rem;
+  border-top: 1px solid #eef0f6;
+  transition: color 0.15s ease;
+}
+
+.team-contact-row:first-of-type {
+  border-top: 1px solid #eef0f6;
+  margin-top: 0.5rem;
+}
+
+.team-contact-row i {
+  width: 16px;
+  color: var(--primary);
+}
+
+.team-contact-row:hover {
+  color: var(--primary-dark);
+}
+
+.feature-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: rgba(79, 109, 245, 0.1);
+  color: var(--primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.upload-dropzone {
+  border: 2px dashed #c7cff5;
+  border-radius: 16px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #fbfcff;
+}
+
+.upload-dropzone.dragover {
+  border-color: var(--primary);
+  background: rgba(79, 109, 245, 0.06);
+}
+
+.preview-img {
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+.result-img {
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0b0f19;
+}
+
+.severity-badge {
+  display: inline-block;
+  padding: 0.5em 1.1em;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.severity-0 { background: rgba(34,197,94,0.12); color: #15803d; }
+.severity-1 { background: rgba(234,179,8,0.15); color: #a16207; }
+.severity-2 { background: rgba(249,115,22,0.15); color: #c2410c; }
+.severity-3 { background: rgba(239,68,68,0.15); color: #b91c1c; }
+
+.tech-pill {
+  background: rgba(79, 109, 245, 0.1);
+  color: var(--primary-dark);
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+.progress-bar {
+  background-color: var(--primary);
+}
+
+.app-footer {
+  background: #0f172a;
+  color: #cbd5e1;
+}

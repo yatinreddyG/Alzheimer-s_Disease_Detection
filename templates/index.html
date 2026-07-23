@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Home - Alzheimer's Disease Detection{% endblock %}
+{% block content %}
+
+<section class="hero-section">
+  <div class="container py-5">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-7">
+        <span class="badge badge-soft mb-3"><i class="fa-solid fa-microscope me-1"></i> AI-Assisted Diagnostic Support</span>
+        <h1 class="display-5 fw-bold mb-3">Alzheimer's Disease Detection &amp; Classification from MRI Brain Scans</h1>
+        <p class="lead text-muted mb-4">
+          A deep learning system that analyzes MRI brain scans using Convolutional Neural
+          Networks and Explainable AI (Grad-CAM) to classify Alzheimer's disease into
+          Non-Demented, Very Mild Demented, Mild Demented, and Moderate Demented stages —
+          with a visual, interpretable explanation for every prediction.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('predict_route') }}" class="btn btn-primary btn-lg px-4">
+            <i class="fa-solid fa-upload me-2"></i>Upload MRI Scan
+          </a>
+          <a href="{{ url_for('about') }}" class="btn btn-outline-secondary btn-lg px-4">Learn More</a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="hero-card">
+          <i class="fa-solid fa-brain hero-icon"></i>
+          <div class="hero-stats">
+            <div class="stat"><span class="stat-num">4</span><span class="stat-label">Disease Stages</span></div>
+            <div class="stat"><span class="stat-num">CNN</span><span class="stat-label">+ EfficientNetB0</span></div>
+            <div class="stat"><span class="stat-num">Grad-CAM</span><span class="stat-label">Explainable AI</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container py-5">
+  <div class="row text-center mb-4">
+    <div class="col">
+      <h2 class="fw-bold">How It Works</h2>
+      <p class="text-muted">A simple, four-step pipeline from MRI upload to explainable prediction.</p>
+    </div>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-3">
+      <div class="feature-card h-100">
+        <div class="feature-icon"><i class="fa-solid fa-file-image"></i></div>
+        <h5>1. Upload</h5>
+        <p class="text-muted small">Upload a JPG/PNG MRI brain scan through the web interface.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="feature-card h-100">
+        <div class="feature-icon"><i class="fa-solid fa-sliders"></i></div>
+        <h5>2. Preprocess</h5>
+        <p class="text-muted small">The image is resized, normalized, and prepared for the model.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="feature-card h-100">
+        <div class="feature-icon"><i class="fa-solid fa-diagram-project"></i></div>
+        <h5>3. Classify</h5>
+        <p class="text-muted small">A CNN / EfficientNetB0 model predicts the Alzheimer's stage with a confidence score.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="feature-card h-100">
+        <div class="feature-icon"><i class="fa-solid fa-fire"></i></div>
+        <h5>4. Explain</h5>
+        <p class="text-muted small">Grad-CAM highlights the brain regions that most influenced the prediction.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container pb-5">
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="info-card h-100">
+        <h5><i class="fa-solid fa-shield-heart text-primary me-2"></i>Why It Matters</h5>
+        <p class="text-muted mb-0">
+          Alzheimer's disease affects millions worldwide. Manual MRI interpretation is
+          time-consuming and dependent on specialist availability. This system supports —
+          not replaces — clinicians with fast, consistent, and interpretable predictions.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="info-card h-100">
+        <h5><i class="fa-solid fa-eye text-primary me-2"></i>Explainable, Not a Black Box</h5>
+        <p class="text-muted mb-0">
+          Every prediction ships with a Grad-CAM heatmap overlay, so the regions driving the
+          model's decision are visible — improving transparency and clinical trust.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

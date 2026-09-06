@@ -1,0 +1,39 @@
+{
+  "MildDemented": {
+    "precision": 0.40076335877862596,
+    "recall": 0.7777777777777778,
+    "f1-score": 0.5289672544080605,
+    "support": 135.0
+  },
+  "ModerateDemented": {
+    "precision": 0.8,
+    "recall": 0.36363636363636365,
+    "f1-score": 0.5,
+    "support": 11.0
+  },
+  "NonDemented": {
+    "precision": 0.6638078902229846,
+    "recall": 0.80625,
+    "f1-score": 0.7281279397930386,
+    "support": 480.0
+  },
+  "VeryMildDemented": {
+    "precision": 0.6785714285714286,
+    "recall": 0.2261904761904762,
+    "f1-score": 0.3392857142857143,
+    "support": 336.0
+  },
+  "accuracy": 0.5945945945945946,
+  "macro avg": {
+    "precision": 0.6357856693932598,
+    "recall": 0.5434636544011544,
+    "f1-score": 0.5240952271217034,
+    "support": 962.0
+  },
+  "weighted avg": {
+    "precision": 0.6336079425594044,
+    "recall": 0.5945945945945946,
+    "f1-score": 0.5617588258271795,
+    "support": 962.0
+  }
+}

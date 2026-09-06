@@ -14,6 +14,7 @@ Usage:
 """
 
 import argparse
+import collections
 import json
 import os
 import time
@@ -172,11 +173,37 @@ def train_one(kind, epochs, batch_size, augment=True, resume=False):
         model = build_cnn_model() if kind == "cnn" else build_efficientnet_model()
     model.summary()
 
+    # Class weighting: NonDemented (~3200 images) outnumbers ModerateDemented
+    # (~64 images) by roughly 50x in this dataset. Without correcting for
+    # this, the model can hit a deceptively high overall accuracy by mostly
+    # ignoring the rare classes entirely (predicting them ~0% of the time).
+    # Inverse-frequency weighting makes a mistake on a rare class cost as
+    # much, in the loss, as many mistakes on the common class.
+    class_counts = collections.Counter(train_gen.classes)
+    total_samples = sum(class_counts.values())
+    num_classes = len(class_counts)
+    class_weight = {
+        cls_idx: total_samples / (num_classes * count)
+        for cls_idx, count in class_counts.items()
+    }
+    # Cap extreme weights: a very rare class (e.g. 44 images vs 2240) would
+    # otherwise get a weight ~50x larger than a common class, which makes
+    # training unstable instead of helping. Never let any weight exceed
+    # 4x the smallest weight in this batch.
+    min_weight = min(class_weight.values())
+    max_allowed = min_weight * 4
+    class_weight = {
+        cls_idx: min(w, max_allowed)
+        for cls_idx, w in class_weight.items()
+    }
+    print(f"[{kind}] Class weights (inverse frequency, capped at 4x min): {class_weight}")
+
     start = time.time()
     history = model.fit(
         train_gen,
         validation_data=val_gen,
         epochs=epochs,
+        class_weight=class_weight,
         callbacks=get_callbacks(checkpoint_path,
                                  initial_value_threshold=initial_value_threshold),
         verbose=2,

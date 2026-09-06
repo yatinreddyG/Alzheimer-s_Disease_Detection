@@ -1,39 +1,39 @@
 {
   "MildDemented": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 20.0
+    "precision": 0.4875,
+    "recall": 0.28888888888888886,
+    "f1-score": 0.3627906976744186,
+    "support": 135.0
   },
   "ModerateDemented": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 20.0
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 11.0
   },
   "NonDemented": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 20.0
+    "precision": 0.7884130982367759,
+    "recall": 0.6520833333333333,
+    "f1-score": 0.7137970353477765,
+    "support": 480.0
   },
   "VeryMildDemented": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 20.0
+    "precision": 0.4824742268041237,
+    "recall": 0.6964285714285714,
+    "f1-score": 0.5700365408038977,
+    "support": 336.0
   },
-  "accuracy": 1.0,
+  "accuracy": 0.6091476091476091,
   "macro avg": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 80.0
+    "precision": 0.4395968312602249,
+    "recall": 0.4093501984126984,
+    "f1-score": 0.4116560684565232,
+    "support": 962.0
   },
   "weighted avg": {
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1-score": 1.0,
-    "support": 80.0
+    "precision": 0.6303140617046133,
+    "recall": 0.6091476091476091,
+    "f1-score": 0.606165903184084,
+    "support": 962.0
   }
 }

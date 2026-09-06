@@ -38,6 +38,27 @@ os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(config.HEATMAP_FOLDER, exist_ok=True)
 
 
+@app.context_processor
+def inject_asset_versioning():
+    """
+    Cache-busting helper for static assets (CSS/JS/images). Appends the
+    file's last-modified timestamp as a query string so browsers always
+    fetch the latest version after an edit, instead of serving a stale
+    cached copy under the same URL.
+
+    Usage in templates: {{ asset_url('css/style.css') }}
+    """
+    def asset_url(relative_path):
+        full_path = os.path.join(app.static_folder, relative_path)
+        try:
+            version = int(os.path.getmtime(full_path))
+        except OSError:
+            version = 0
+        return f"{url_for('static', filename=relative_path)}?v={version}"
+
+    return dict(asset_url=asset_url)
+
+
 @app.route("/")
 def index():
     return render_template("index.html")

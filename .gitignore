@@ -9,3 +9,14 @@ static/heatmaps/*
 !static/heatmaps/.gitkeep
 *.egg-info/
 .ipynb_checkpoints/
+
+# Raw/large training data — not redistributed via git, see README Section 5
+# for how to download and regenerate this locally.
+dataset/
+Alzheimer_MRI_4_classes_dataset/
+dataset_synthetic_demo_backup/
+
+# One-time Colab transfer bundles — superseded by models/ and reports/
+all.zip
+trained_results.zip
+training_bundle.zip

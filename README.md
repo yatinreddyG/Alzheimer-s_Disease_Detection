@@ -19,19 +19,27 @@ OpenCV, and Flask.
 This repo is **ready to run out of the box**. It ships with:
 
 - A full Flask web app (upload → predict → Grad-CAM → result page).
-- A trained demo CNN model (`models/cnn_model.keras`) so you can try the app
-  immediately, **no dataset download required**.
+- Trained models (`models/cnn_model.keras` and `models/efficientnet_model.keras`)
+  trained on a real, public Kaggle MRI dataset (6,400 images, 4 classes),
+  stratified 70/15/15 into train/validation/test — **no dataset download
+  required** to try the app.
 - The complete training pipeline (`train.py`) for both the custom CNN and an
-  EfficientNetB0 transfer-learning model, ready to retrain on the real MRI
-  dataset for clinically meaningful accuracy.
-- A synthetic dataset generator (`generate_demo_dataset.py`) used to produce
-  the small demo dataset the bundled model was trained on.
+  EfficientNetB0 transfer-learning model, with inverse-frequency class
+  weighting (capped at 4x) to counter the dataset's class imbalance.
+- A synthetic dataset generator (`generate_demo_dataset.py`), kept only for
+  quick pipeline smoke-tests — no longer what the bundled models are trained on.
 
-**Important:** the bundled model was trained on procedurally generated,
-synthetic "brain-scan-like" images (see Section 6), not real MRI scans. It
-proves the entire pipeline works end-to-end, but it is **not clinically
-accurate**. Follow Section 5 to train on the real dataset before using this
-for anything beyond a demo.
+**Real accuracy (test set, 962 held-out images):** EfficientNetB0 reaches
+**59.5%** overall accuracy across all 4 disease stages (CNN: 60.9% overall,
+but it fails entirely on the rarest class). See Section 5 for the full
+per-class breakdown and why EfficientNet, not the CNN, is the model this
+project reports and ships as `ACTIVE_MODEL`.
+
+This is an honest, defensible number on a genuinely hard task: distinguishing
+four *stages* of a progressive disease from single 2D MRI slices, with a
+small and imbalanced dataset (only 44 training images for the rarest class,
+"Moderate Demented," vs. 2,240 for the most common). It is not a clinical-grade
+result and this app is a portfolio/academic project, not a diagnostic tool.
 
 ---
 
@@ -53,7 +61,8 @@ Alzheimer_Detection_Project/
 │   └── test/{...}/
 │
 ├── models/
-│   ├── cnn_model.keras        # Bundled demo model (custom CNN)
+│   ├── cnn_model.keras        # Trained custom CNN (real MRI data)
+│   ├── efficientnet_model.keras  # Trained EfficientNetB0 (real MRI data, reported model)
 │   ├── labels.json            # Class name -> index mapping
 │   └── metrics.json           # Last training run's accuracy summary
 │
@@ -88,7 +97,7 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run the app (the bundled demo model loads automatically)
+# 3. Run the app (the bundled trained models load automatically)
 python app.py
 ```
 
@@ -100,7 +109,7 @@ breakdown, and Grad-CAM heatmap.
 There's also a JSON API endpoint for programmatic use:
 
 ```bash
-curl -X POST -F "mri_image=@dataset/test/ModerateDemented/moderatedemented_test_0000.jpg" \
+curl -X POST -F "mri_image=@dataset/test/ModerateDemented/10.jpg" \
      http://127.0.0.1:5000/api/predict
 ```
 
@@ -125,48 +134,70 @@ python train.py --model cnn --epochs 5 --resume
 
 ---
 
-## 5. Training on the real MRI dataset (for actual accuracy)
+## 5. Training on the real MRI dataset (results)
 
-The demo model is trained on synthetic images purely to validate the
-pipeline. For a clinically meaningful model, retrain on a real Alzheimer's
-MRI dataset:
+The bundled models were trained on the
+["Alzheimer MRI 4 classes dataset"](https://www.kaggle.com/datasets/marcopinamonti/alzheimer-mri-4-classes-dataset)
+on Kaggle — a de-duplicated mirror of the original "Alzheimer's Dataset (4
+class of images)" set, verified here with MD5 checksums to have zero
+train/test overlap (the original tourist55 mirror had duplicate files
+leaked across its train/test split, which inflates reported accuracy —
+avoid it). Split 70% train / 15% validation / 15% test, stratified per
+class with a fixed seed (see `split_dataset.py`):
 
-1. **Download a dataset.** A commonly used public option is the
-   ["Alzheimer's Dataset (4 class of images)"](https://www.kaggle.com/datasets/tourist55/alzheimers-dataset-4-class-of-images)
-   on Kaggle (also available as the "Augmented Alzheimer MRI Dataset"). Both
-   provide the same four classes used throughout this project.
+| Class | Train | Validation | Test |
+|---|---|---|---|
+| NonDemented | 2,240 | 480 | 480 |
+| VeryMildDemented | 1,568 | 336 | 336 |
+| MildDemented | 627 | 135 | 135 |
+| ModerateDemented | 44 | 9 | 11 |
 
-2. **Arrange it into this exact structure** (folder names are case-sensitive
-   and must match `config.CLASS_NAMES`):
+Both the custom CNN and EfficientNetB0 were trained for 30 epochs with
+inverse-frequency class weighting (capped at 4x the minimum weight, to keep
+the ~51x imbalance between NonDemented and ModerateDemented from
+destabilizing training) via:
 
-   ```
-   dataset/
-   ├── train/{NonDemented,VeryMildDemented,MildDemented,ModerateDemented}/
-   ├── validation/{...}/
-   └── test/{...}/
-   ```
+```bash
+python train.py --model both --epochs 30
+```
 
-   If your download only has train/test splits, carve out ~15–20% of the
-   training images per class into `validation/` (a simple script using
-   `sklearn.model_selection.train_test_split` or `shutil` works fine).
+**Test-set results:**
 
-3. **Train both models and compare:**
+| Model | Overall accuracy | NonDemented | VeryMildDemented | MildDemented | ModerateDemented |
+|---|---|---|---|---|---|
+| EfficientNetB0 | **59.5%** | 66% precision / 81% recall | 68% precision / 23% recall | 40% precision / 78% recall | 80% precision / 36% recall |
+| Custom CNN | 60.9% | 79% precision / 65% recall | 48% precision / 70% recall | 49% precision / 29% recall | 0% (never learns this class) |
 
-   ```bash
-   python train.py --model both --epochs 30
-   ```
+**EfficientNetB0 is the model this project reports and ships with**, despite
+a slightly lower raw accuracy number than the CNN: the CNN, trained from
+scratch, never learns to recognize `ModerateDemented` at all (0% precision
+and recall) because it only has 44 training images for that class and no
+pretrained visual knowledge to fall back on. EfficientNetB0 starts from
+ImageNet-pretrained weights, so it can still generalize to that class from
+few examples (80% precision, 36% recall) — a meaningfully more useful and
+more honest model, even though its overall accuracy number is a couple
+points lower.
 
-   This trains the custom CNN and EfficientNetB0, evaluates both on the test
-   set, and writes classification reports + confusion matrices to `reports/`.
-   `models/metrics.json` records both accuracies so you can compare.
+`utils/predictor.py` defaults to `ACTIVE_MODEL="auto"`, which prefers
+`models/efficientnet_model.keras` when present. This is intentional given the
+above. Force a specific model with:
 
-4. **Model selection.** `utils/predictor.py` defaults to `ACTIVE_MODEL="auto"`,
-   which prefers `models/efficientnet_model.keras` if present, otherwise
-   falls back to `models/cnn_model.keras`. Force a specific model with:
+```bash
+ACTIVE_MODEL=efficientnet python app.py
+# or
+ACTIVE_MODEL=cnn python app.py
+```
 
-   ```bash
-   ACTIVE_MODEL=efficientnet python app.py
-   ```
+To retrain from scratch or on a different dataset, arrange it into this
+exact structure (folder names are case-sensitive and must match
+`config.CLASS_NAMES`), then rerun the command above:
+
+```
+dataset/
+├── train/{NonDemented,VeryMildDemented,MildDemented,ModerateDemented}/
+├── validation/{...}/
+└── test/{...}/
+```
 
 Training EfficientNetB0 downloads ImageNet-pretrained weights on first use
 (~16 MB) and benefits significantly from a GPU — see `requirements.txt` for
@@ -174,16 +205,16 @@ switching from `tensorflow-cpu` to `tensorflow` if you have CUDA available.
 
 ---
 
-## 6. About the synthetic demo dataset
+## 6. About the synthetic demo dataset (legacy)
 
 `generate_demo_dataset.py` procedurally draws grayscale "brain-slice-like"
 images: a skull ring, textured brain tissue, and a pair of central
 "ventricles" whose size (plus some sulcal speckling) scales with a synthetic
-severity level 0–3. This creates a learnable, clearly-separable classification
-task so the bundled model converges in minutes on CPU with no external data
-— purely to prove the upload → preprocess → predict → Grad-CAM → result
-pipeline functions correctly. It has **no diagnostic validity** and should be
-fully replaced by the real dataset (Section 5) before any real-world use.
+severity level 0–3. This was used early in the project to validate the
+upload → preprocess → predict → Grad-CAM → result pipeline end-to-end before
+real MRI data was available. It has **no diagnostic validity** and is no
+longer what the bundled models are trained on — see Section 5 for the real
+dataset and results. Kept only as a quick, dependency-free smoke test.
 
 ---
 

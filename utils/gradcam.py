@@ -21,23 +21,26 @@ import config
 
 def _find_conv_layer(model, preferred_name=None):
     """Locate the target Conv2D layer, searching one level into nested
-    sub-models (e.g. EfficientNetB0 embedded as a layer)."""
+    sub-models (e.g. EfficientNetB0 embedded as a layer). Returns
+    (conv_layer, parent_submodel_or_None) — parent is set when the layer
+    lives inside a nested keras.Model (e.g. the EfficientNetB0 backbone)
+    rather than directly on `model`."""
     if preferred_name:
         try:
-            return model.get_layer(preferred_name)
+            return model.get_layer(preferred_name), None
         except ValueError:
             pass
 
     for layer in reversed(model.layers):
         if isinstance(layer, keras.layers.Conv2D):
-            return layer
+            return layer, None
 
     # Search one level into nested models (EfficientNetB0 base)
     for layer in reversed(model.layers):
         if isinstance(layer, keras.Model):
             for sub_layer in reversed(layer.layers):
                 if isinstance(sub_layer, keras.layers.Conv2D):
-                    return sub_layer
+                    return sub_layer, layer
     raise ValueError(
         "Could not automatically locate a Conv2D layer for Grad-CAM. "
         "Set config.GRADCAM_LAYER_NAME explicitly."
@@ -59,21 +62,59 @@ def make_gradcam_heatmap(img_batch, model, layer_name=None, pred_index=None):
         predicted_index: int
         probabilities: 1D array of class probabilities
     """
-    conv_layer = _find_conv_layer(model, layer_name)
+    conv_layer, parent = _find_conv_layer(model, layer_name)
 
-    grad_model = keras.Model(
-        inputs=model.inputs,
-        outputs=[conv_layer.output, model.output],
-    )
+    if parent is None:
+        # Simple case: the conv layer is a direct layer of `model`, so a
+        # single Model tying model.inputs -> [conv output, final output]
+        # is a valid sub-graph of the same functional graph.
+        grad_model = keras.Model(
+            inputs=model.inputs,
+            outputs=[conv_layer.output, model.output],
+        )
 
-    with tf.GradientTape() as tape:
-        conv_outputs, predictions = grad_model(img_batch, training=False)
-        probabilities = predictions[0].numpy()
-        if pred_index is None:
-            pred_index = int(tf.argmax(predictions[0]))
-        class_channel = predictions[:, pred_index]
+        with tf.GradientTape() as tape:
+            conv_outputs, predictions = grad_model(img_batch, training=False)
+            probabilities = predictions[0].numpy()
+            if pred_index is None:
+                pred_index = int(tf.argmax(predictions[0]))
+            class_channel = predictions[:, pred_index]
 
-    grads = tape.gradient(class_channel, conv_outputs)
+        grads = tape.gradient(class_channel, conv_outputs)
+    else:
+        # The conv layer lives inside a nested sub-model (e.g. EfficientNetB0
+        # embedded as a single layer). In Keras 3, a tensor from a nested
+        # functional model's own graph can't be wired directly into a new
+        # Model built from the outer model's inputs — that raises
+        # "Output with path `0` is not connected to `inputs`". Instead,
+        # build a small grad-model *for the nested sub-model only*
+        # (its own inputs -> [conv output, its own output]), then replay
+        # the outer model's layers in order, calling into that sub-model
+        # in place of the plain nested-model call — all inside one
+        # GradientTape so gradients flow through both graphs.
+        sub_grad_model = keras.Model(
+            inputs=parent.inputs,
+            outputs=[conv_layer.output, parent.output],
+        )
+
+        with tf.GradientTape() as tape:
+            x = img_batch
+            conv_outputs = None
+            for layer in model.layers:
+                if isinstance(layer, keras.layers.InputLayer):
+                    continue
+                if layer is parent:
+                    conv_outputs, x = sub_grad_model(x, training=False)
+                else:
+                    x = layer(x, training=False)
+            predictions = x
+            probabilities = predictions[0].numpy()
+            if pred_index is None:
+                pred_index = int(tf.argmax(predictions[0]))
+            class_channel = predictions[:, pred_index]
+
+        grads = tape.gradient(class_channel, conv_outputs)
+
     pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
 
     conv_outputs = conv_outputs[0]

@@ -42,6 +42,51 @@ def read_image(path_or_bytes):
     return cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
 
 
+def looks_like_mri(img_rgb):
+    """
+    Heuristic sanity check to catch obviously-wrong uploads (screenshots,
+    diagrams, photos, memes, etc.) before running them through the CNN.
+
+    The model was trained only on brain MRI slices and always returns a
+    probability distribution over its four disease classes, no matter what
+    it's given — there's no built-in "this isn't an MRI" option, so a random
+    image still comes back with a confident-looking prediction. This adds
+    two cheap signals real MRI slices share that typical non-MRI images
+    don't:
+
+    1. Low color saturation — MRI scans are grayscale (or near-grayscale)
+       even when saved as a 3-channel JPG/PNG. Diagrams, screenshots, and
+       photos are almost always much more saturated.
+    2. A meaningful dark background — axial/sagittal MRI slices are shot
+       on a black background around the skull. Documents, UI screenshots,
+       and diagrams are overwhelmingly light/white background.
+
+    This is a heuristic, not a learned classifier — it won't catch every
+    non-MRI image (a dim grayscale photo could slip through), but it
+    reliably rejects the common wrong uploads: screenshots, diagrams,
+    color photos, etc. Raises ValueError (already handled by app.py's
+    existing except ValueError -> flash message) if the image fails.
+    """
+    hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
+    mean_saturation = float(np.mean(hsv[:, :, 1]))
+
+    gray = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
+    dark_fraction = float(np.mean(gray < 40))
+
+    if mean_saturation > 30:
+        raise ValueError(
+            "This doesn't look like a brain MRI scan — it has too much "
+            "color for a grayscale MRI slice. Please upload a real MRI image."
+        )
+
+    if dark_fraction < 0.10:
+        raise ValueError(
+            "This doesn't look like a brain MRI scan — MRI slices have a "
+            "mostly black background around the skull, and this image "
+            "doesn't. Please upload a real MRI image."
+        )
+
+
 def preprocess_image(path_or_bytes, target_size=config.IMG_SIZE):
     """
     Full preprocessing pipeline used for single-image inference.
@@ -51,6 +96,7 @@ def preprocess_image(path_or_bytes, target_size=config.IMG_SIZE):
         batch: 1xHxWx3 float32 array normalized to [0, 1], ready for the model
     """
     img_rgb = read_image(path_or_bytes)
+    looks_like_mri(img_rgb)
 
     # Resize via Pillow (nearest-neighbor) to exactly match the training
     # pipeline's ImageDataGenerator/load_img behaviour.

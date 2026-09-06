@@ -5,7 +5,8 @@
 <section class="container py-5">
 
   <div class="text-center mb-4">
-    <h2 class="fw-bold">Prediction Result</h2>
+    <div class="eyebrow justify-content-center">Analysis Complete</div>
+    <h2 class="headline-lg">Prediction Result</h2>
     <p class="text-muted">
       Processed in {{ result.processing_time_seconds }} seconds using the
       {{ 'EfficientNetB0 transfer-learning' if result.model_used == 'efficientnet' else 'custom CNN' }} model.
@@ -50,31 +51,50 @@
         <h6 class="text-muted text-uppercase small mb-3">Predicted Stage</h6>
         <div class="d-flex align-items-center gap-3 mb-3">
           <span class="severity-badge severity-{{ result.severity }}">{{ result.predicted_label }}</span>
+          <span class="fw-bold fs-3 ms-auto" style="color: var(--ink);">{{ "%.1f"|format(result.confidence) }}%</span>
         </div>
-        <p class="mb-3">{{ result.description }}</p>
-        <div class="d-flex justify-content-between mb-1">
-          <span class="fw-semibold">Confidence</span>
-          <span class="fw-semibold">{{ "%.2f"|format(result.confidence) }}%</span>
+        <p class="text-muted mb-4">{{ result.description }}</p>
+
+        <div class="severity-gauge">
+          <div class="severity-gauge-marker" style="left: {{ (result.severity * 25) + 12.5 }}%;">
+            <div class="severity-gauge-dot"></div>
+          </div>
+          <div class="severity-gauge-track">
+            <div class="severity-gauge-seg seg-0"></div>
+            <div class="severity-gauge-seg seg-1"></div>
+            <div class="severity-gauge-seg seg-2"></div>
+            <div class="severity-gauge-seg seg-3"></div>
+          </div>
         </div>
-        <div class="progress" style="height: 10px;">
-          <div class="progress-bar" role="progressbar" style="width: {{ result.confidence }}%;"></div>
+        <div class="severity-gauge-labels">
+          <span>Non-Demented</span>
+          <span>Very Mild</span>
+          <span>Mild</span>
+          <span>Moderate</span>
         </div>
       </div>
     </div>
     <div class="col-lg-6">
       <div class="result-card h-100">
-        <h6 class="text-muted text-uppercase small mb-3">Probability Distribution</h6>
-        {% for p in result.probabilities %}
-        <div class="mb-2">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>{{ p.label }}</span>
-            <span>{{ "%.2f"|format(p.probability * 100) }}%</span>
+        <h6 class="text-muted text-uppercase small mb-3">Probability Breakdown</h6>
+        <div class="row g-3">
+          {% for p in result.probabilities %}
+          <div class="col-6">
+            <div class="metric-card {{ 'metric-card-active' if p.class_key == result.predicted_class_key else '' }}">
+              <div class="d-flex justify-content-between align-items-start mb-1">
+                <span class="metric-label">{{ p.label }}</span>
+                {% if p.class_key == result.predicted_class_key %}
+                <span class="metric-pill">Top</span>
+                {% endif %}
+              </div>
+              <div class="metric-value">{{ "%.1f"|format(p.probability * 100) }}%</div>
+              <div class="progress metric-bar-track">
+                <div class="progress-bar metric-bar" style="width: {{ p.probability * 100 }}%;"></div>
+              </div>
+            </div>
           </div>
-          <div class="progress" style="height: 8px;">
-            <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ p.probability * 100 }}%;"></div>
-          </div>
+          {% endfor %}
         </div>
-        {% endfor %}
       </div>
     </div>
   </div>
